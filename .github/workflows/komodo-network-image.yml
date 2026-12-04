@@ -1,0 +1,41 @@
+name: Komodo Private Network Image
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/zerotier-deployment]
+    paths: ['.github/komodo/gateway/**', '.github/workflows/komodo-network-image.yml']
+permissions:
+  contents: read
+  packages: write
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build reviewed gateway and network client
+        run: docker build --tag komodo-private-network .github/komodo/gateway
+      - name: Check ZeroTier version, firewall tools and nginx configuration
+        run: |
+          docker run --rm --entrypoint /usr/sbin/zerotier-one komodo-private-network -v
+          fixture="$RUNNER_TEMP/gateway-certs"
+          mkdir -p "$fixture"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$fixture/server.key" -out "$fixture/server.crt" -days 1 -subj '/CN=fixture.invalid' 2>/dev/null
+          docker run --rm --volume "$fixture:/certs:ro" --entrypoint nginx komodo-private-network -t
+          docker run --rm --entrypoint bash komodo-private-network -n /usr/local/bin/komodo-network-gateway
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish and record immutable network image
+        env:
+          IMAGE: ghcr.io/moyuuuuuuuuuuu/komodo-zerotier-gateway
+        run: |
+          tag="$IMAGE:run-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker tag komodo-private-network "$tag"
+          docker push "$tag"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$tag")
+          printf '## Reviewed private network image\n\n`%s`\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
