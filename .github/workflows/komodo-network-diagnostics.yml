@@ -1,0 +1,23 @@
+name: Komodo Network Diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/komodo-network-diagnostics]
+    paths:
+      - .github/komodo/network-diagnostics.mjs
+      - .github/workflows/komodo-network-diagnostics.yml
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the exact curl request and authenticated API clients
+        env:
+          KOMODO_API_KEY: ${{ secrets.KOMODO_API_KEY }}
+          KOMODO_API_SECRET: ${{ secrets.KOMODO_API_SECRET }}
+        run: node .github/komodo/network-diagnostics.mjs
