@@ -1,0 +1,12 @@
+{
+  "stack": "tooldeck",
+  "components": [
+    {
+      "service": "platform",
+      "key": "KOMODO_PLATFORM_IMAGE",
+      "repository": "moyuuuuuuuuuuu/tooldeck",
+      "image": "ghcr.io/moyuuuuuuuuuuu/komodo-tooldeck",
+      "context": "."
+    }
+  ]
+}
