@@ -1,4 +1,6 @@
 FROM ubuntu:24.04
+LABEL org.opencontainers.image.source="https://github.com/moyuuuuuuuuuuu/tooldeck"
+LABEL org.opencontainers.image.description="Isolated ZeroTier TLS gateway for Komodo deployments; no production configuration included"
 ARG ZEROTIER_VERSION=1.16.2
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gnupg nginx-light iptables iproute2 jq tini curl \
