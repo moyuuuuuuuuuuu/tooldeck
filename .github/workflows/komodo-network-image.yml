@@ -23,7 +23,7 @@ jobs:
           fixture="$RUNNER_TEMP/gateway-certs"
           mkdir -p "$fixture"
           openssl req -x509 -newkey rsa:2048 -nodes -keyout "$fixture/server.key" -out "$fixture/server.crt" -days 1 -subj '/CN=fixture.invalid' 2>/dev/null
-          docker run --rm --volume "$fixture:/certs:ro" --entrypoint nginx komodo-private-network -t
+          docker run --rm --cap-add NET_ADMIN --volume "$fixture:/certs:ro" --entrypoint bash komodo-private-network -c 'ip address add 10.171.27.10/32 dev lo && iptables -P FORWARD DROP && nginx -t'
           docker run --rm --entrypoint bash komodo-private-network -n /usr/local/bin/komodo-network-gateway
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
