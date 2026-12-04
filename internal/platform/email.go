@@ -51,7 +51,7 @@ func (s *Server) sendAccountCode(w http.ResponseWriter, r *http.Request, reset b
 		fail(w, 422, "请填写有效邮箱")
 		return
 	}
-	if s.mailSender == nil && (os.Getenv("TOOLDECK_SMTP_HOST") == "" || os.Getenv("TOOLDECK_SMTP_FROM") == "") {
+	if s.mailSender == nil && !emailConfigured() {
 		fail(w, 503, "邮件服务尚未配置，请稍后再试")
 		return
 	}
@@ -124,10 +124,10 @@ func (s *Server) sendAccountCode(w http.ResponseWriter, r *http.Request, reset b
 	s.store.Unlock()
 	sender := s.mailSender
 	if sender == nil {
-		sender = sendSMTPCode
+		sender = sendVerificationCode
 		if reset {
 			sender = func(to, code string) error {
-				return sendSMTPMessage(to, "ToolDeck password reset", "你的 ToolDeck 密码重置验证码是："+code+"\r\n验证码10分钟内有效，请勿向他人透露。若非本人操作，请忽略此邮件。")
+				return sendEmailMessage(to, "ToolDeck password reset", "你的 ToolDeck 密码重置验证码是："+code+"\r\n验证码10分钟内有效，请勿向他人透露。若非本人操作，请忽略此邮件。", "")
 			}
 		}
 	}
@@ -152,8 +152,8 @@ func (s *Server) sendAccountCode(w http.ResponseWriter, r *http.Request, reset b
 	}
 	jsonResponse(w, 200, map[string]int{"retry_after": 60, "expires_in": 600})
 }
-func sendSMTPCode(to, code string) error {
-	return sendSMTPMessage(to, "ToolDeck email verification", "你的 ToolDeck 注册验证码是："+code+"\r\n验证码10分钟内有效，请勿向他人透露。若非本人操作，请忽略此邮件。")
+func sendVerificationCode(to, code string) error {
+	return sendEmailMessage(to, "ToolDeck email verification", "你的 ToolDeck 注册验证码是："+code+"\r\n验证码10分钟内有效，请勿向他人透露。若非本人操作，请忽略此邮件。", "")
 }
 func sendSMTPMessage(to, subject, body string) error {
 	host, port := os.Getenv("TOOLDECK_SMTP_HOST"), os.Getenv("TOOLDECK_SMTP_PORT")

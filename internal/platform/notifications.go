@@ -176,7 +176,7 @@ func (s *Server) deliverNotice() {
 	s.store.Unlock()
 	sender := s.noticeSender
 	if sender == nil {
-		sender = func(to, title, body string) error { return sendSMTPMessage(to, title, body) }
+		sender = func(to, title, body string) error { return sendEmailMessage(to, title, body, "notice_"+n.ID) }
 	}
 	err := sender(email, "ToolDeck 通知", n.Title+"\r\n对象："+n.Object+"\r\n请登录 ToolDeck 查看详情。")
 	s.store.Lock()
