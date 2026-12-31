@@ -15,6 +15,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   plan:
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -26,18 +29,11 @@ jobs:
       - run: node --test .github/komodo/*.test.mjs
       - id: plan
         run: node .github/komodo/release-runner.mjs plan
-      - name: Connect project deployment network
-        uses: ./.github/actions/komodo-private-network
-        with:
-          identity: ${{ secrets.KOMODO_ZEROTIER_IDENTITY }}
       - name: Verify scoped Komodo connection
         env:
           KOMODO_API_KEY: ${{ secrets.KOMODO_API_KEY }}
           KOMODO_API_SECRET: ${{ secrets.KOMODO_API_SECRET }}
         run: node .github/komodo/release-runner.mjs check
-      - name: Disconnect deployment network and erase temporary identity
-        if: always()
-        run: bash .github/komodo/zerotier.sh down
   build:
     needs: plan
     runs-on: ubuntu-latest
@@ -92,6 +88,9 @@ jobs:
           path: ${{ runner.temp }}/komodo-images/*.json
           retention-days: 90
   deploy:
+    permissions:
+      contents: read
+      id-token: write
     needs: [plan, build]
     if: (github.event_name == 'release' && !github.event.release.prerelease) || (github.event_name == 'workflow_dispatch' && inputs.deploy)
     runs-on: ubuntu-latest
@@ -105,10 +104,6 @@ jobs:
           pattern: image-*
           merge-multiple: true
           path: ${{ runner.temp }}/komodo-images
-      - name: Connect project deployment network
-        uses: ./.github/actions/komodo-private-network
-        with:
-          identity: ${{ secrets.KOMODO_ZEROTIER_IDENTITY }}
       - name: Deploy and wait for healthy containers
         env:
           KOMODO_API_KEY: ${{ secrets.KOMODO_API_KEY }}
@@ -116,6 +111,3 @@ jobs:
           IMAGE_DIRECTORY: ${{ runner.temp }}/komodo-images
           RELEASE_ID: ${{ needs.plan.outputs.release }}
         run: node .github/komodo/release-runner.mjs deploy
-      - name: Disconnect deployment network and erase temporary identity
-        if: always()
-        run: bash .github/komodo/zerotier.sh down

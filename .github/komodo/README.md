@@ -13,12 +13,8 @@ Actions → Komodo Release → Run workflow 默认 deploy=false，只构建，�
 - 回退应用可在包含该流程的旧 ref 上手动 Run workflow 并设置 deploy=true；它会重新构建该版本清单，镜界静态资源使用新的隔离目录。数据库回滚须另行处理。
 - 镜像记录保留为各次 Actions 的 image-* artifacts（90 天），请保留需要长期回滚的镜像 digest。
 
-## 部署专用 ZeroTier 网络
+## AutoCICD 发布入口
 
-正式 Release 仍由 GitHub Actions 的 `release.published` 事件即时触发。Actions 使用本仓库独立的 `KOMODO_ZEROTIER_IDENTITY` Secret 连接专网 `154a350c86e6dc8f`，通过 TLS 调用 `https://10.171.27.10:9443`，完成后停止客户端并删除 runner 上的临时身份文件。不使用 ZeroTier Central 管理令牌，不在 NAS 上安装 GitHub runner。
+GitHub 托管的检查、计划和部署任务通过 OIDC 访问 https://autocicd-relay.janmas-cromwell.workers.dev/v1/notify，Worker 验签后通过 Workers VPC 和群晖 Tunnel 私有回源至 AutoCICD 的 /v1/notify。OIDC 受众固定为 https://autocicd.moyuu.ink。正式 Release 及手工构建、部署条件沿用原设置。检查任务只读，部署按同一运行的提交和镜像摘要执行。网关在 NAS 本地合并发布字段，其他环境变量不传回 Actions。
 
-该网络与 NAS 原有网络分开；网关是独立 Docker 容器，仅反向代理发布所需的 Komodo API。容器不使用 host 网络、不挂 Docker socket、不发布宿主机端口、不转发到 LAN。网关仅允许五个固定项目地址访问 TCP 9443；应用部署仍由各项目原有 Komodo 密钥鉴权。Cloudflare、原有 ZeroTier 网络和业务容器配置不变。
-
-`deployment-ca.crt` 是公开的专用 CA 证书，用于验证网关 TLS；它不含私钥。网关服务器证书到期时间为 2036 年 12 月，届时需要更新证书。ZeroTier 节点身份和 Komodo API 密钥没有一年到期限制；可随时在控制台撤销。不要把节点私钥、网关 TLS 私钥或 ZeroTier 管理令牌提交到仓库。
-
-发布流程和连接检查共享并发组，避免同一个项目节点身份同时出现在两台 runner。网络客户端镜像固定为经过验证的 sha256 摘要；更新网关后需同步五个仓库的 `private-network.json`。
+保留仓库中的 KOMODO_API_KEY 和 KOMODO_API_SECRET。autocicd.pub 仅含网关公钥，用于加密每次请求的项目凭据。更换网关密钥需同步公钥。正常发布不再使用 ZeroTier。旧版本仍依赖历史专网配置。部署超时请先检查 Komodo 的更新状态，避免重复执行。
